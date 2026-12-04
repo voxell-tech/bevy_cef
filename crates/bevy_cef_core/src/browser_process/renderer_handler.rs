@@ -24,7 +24,10 @@ pub type SharedTexture = std::rc::Rc<Cell<Option<RenderTextureMessage>>>;
 ///
 /// BGRA, `width` * `height` * 4 bytes, upper-left origin. Shared with the render
 /// world, which uploads the changed rectangles from it.
-#[cfg(not(target_os = "macos"))]
+///
+/// Defined on every platform because [`RenderTextureMessage`] carries it, but only
+/// the CPU `OnPaint` path (Linux and Windows) fills it: macOS paints through
+/// `on_accelerated_paint` and never sends the message.
 pub type SharedFrame = std::sync::Arc<std::sync::Mutex<Vec<u8>>>;
 
 /// The texture structure passed from [`CefRenderHandler::OnPaint`](https://cef-builds.spotifycdn.com/docs/106.1/classCefRenderHandler.html#a6547d5c9dd472e6b84706dc81d3f1741).
@@ -50,7 +53,6 @@ pub struct RenderTextureMessage {
 #[cfg(not(target_os = "macos"))]
 const DIRTY_MOST: usize = 16;
 
-#[cfg(not(target_os = "macos"))]
 impl RenderTextureMessage {
     /// Copies the rectangles of `dirty` from `frame` into `into`, a buffer of
     /// the same size.
@@ -66,7 +68,6 @@ impl RenderTextureMessage {
 
 /// Copies the rows of `rect` from `from` into `into`, two BGRA buffers `width`
 /// pixels wide.
-#[cfg(not(target_os = "macos"))]
 pub fn copy_rect(from: &[u8], into: &mut [u8], width: u32, rect: URect) {
     let (width, x0, x1) = (width as usize, rect.min.x as usize, rect.max.x as usize);
     for y in rect.min.y as usize..rect.max.y as usize {
