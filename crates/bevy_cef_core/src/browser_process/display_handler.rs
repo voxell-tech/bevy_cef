@@ -29,7 +29,13 @@ pub struct TitleChangedMessage {
 
 pub type TitleChangedSenderInner = Sender<TitleChangedMessage>;
 
-pub type SystemCursorIconSenderInner = Sender<SystemCursorIcon>;
+/// Message sent from the CEF display handler when a page asks for another cursor.
+pub struct CursorChangedMessage {
+    pub webview: Entity,
+    pub icon: SystemCursorIcon,
+}
+
+pub type SystemCursorIconSenderInner = Sender<CursorChangedMessage>;
 
 /// How severe a page's console message is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -202,9 +208,10 @@ impl ImplDisplayHandler for DisplayHandlerBuilder {
         type_: CursorType,
         _: Option<&CursorInfo>,
     ) -> c_int {
-        let _ = self
-            .cursor_icon
-            .send_blocking(to_system_cursor_icon(type_.into_raw()));
+        let _ = self.cursor_icon.send_blocking(CursorChangedMessage {
+            webview: self.webview,
+            icon: to_system_cursor_icon(type_.into_raw()),
+        });
         1
     }
 
