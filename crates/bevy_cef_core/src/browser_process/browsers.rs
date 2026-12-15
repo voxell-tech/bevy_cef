@@ -444,6 +444,8 @@ impl Browsers {
         self.send_mouse_move(webview, std::iter::empty::<&MouseButton>(), position, true);
     }
 
+    // The event flags are `i32` on Windows and `u32` elsewhere.
+    #[allow(clippy::unnecessary_cast)]
     pub fn send_mouse_click(
         &self,
         webview: &Entity,

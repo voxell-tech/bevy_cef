@@ -84,13 +84,14 @@ fn update_cursor_icon(
                 .map(|(entity, _)| *entity)
         })
         .and_then(|entity| webview_of(entity, &parents, &webviews));
-    let wanted = match cursor_to_show(cursor_override.get(), hovered, &pages) {
+    let shown = cursor_to_show(cursor_override.get(), hovered, &pages);
+    let wanted = match shown {
         Some(icon) => CursorIcon::System(icon),
         // The pointer left the webview: give the window its arrow back, once.
         None if *owned => CursorIcon::default(),
         None => return,
     };
-    *owned = cursor_override.get().is_some() || hovered.is_some();
+    *owned = shown.is_some();
 
     for (window, current) in &windows {
         if current != Some(&wanted) {
@@ -192,6 +193,23 @@ mod tests {
         ask(&app, webview, HAND);
         hover(&mut app, Some(other));
         assert_eq!(cursor(&app, window), None);
+    }
+
+    #[test]
+    fn moving_to_a_webview_with_no_cursor_gives_the_arrow_back_once() {
+        let (mut app, window, webview, _) = setup();
+        let other = app
+            .world_mut()
+            .spawn(WebviewSource::new("about:blank"))
+            .id();
+        ask(&app, webview, HAND);
+        hover(&mut app, Some(webview));
+        hover(&mut app, Some(other));
+        assert_eq!(cursor(&app, window), Some(CursorIcon::default()));
+        let theirs = CursorIcon::System(SystemCursorIcon::Crosshair);
+        app.world_mut().entity_mut(window).insert(theirs.clone());
+        hover(&mut app, Some(other));
+        assert_eq!(cursor(&app, window), Some(theirs));
     }
 
     #[test]
